@@ -19,6 +19,9 @@ const DIST = join(ROOT, "dist");
 /** Browser-safe modules the demo backend needs. */
 const VENDOR = ["model.mjs", "policy.mjs", "activity.mjs", "random.mjs", "demo.mjs"];
 
+/** Logo and icon files. */
+const ASSETS = ["mark.svg", "icon.svg", "logo-light.svg", "logo-dark.svg"];
+
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(DIST, "lib", "vendor"), { recursive: true });
 
@@ -37,7 +40,13 @@ for (const name of VENDOR) {
 
 copyFileSync(join(ROOT, "web", "app.js"), join(DIST, "app.js"));
 copyFileSync(join(ROOT, "web", "styles.css"), join(DIST, "styles.css"));
+copyFileSync(join(ROOT, "web", "theme-init.js"), join(DIST, "theme-init.js"));
 copyFileSync(join(ROOT, "web", "lib", "local-api.js"), join(DIST, "lib", "local-api.js"));
+
+mkdirSync(join(DIST, "assets"), { recursive: true });
+for (const asset of ASSETS) {
+  copyFileSync(join(ROOT, "web", "assets", asset), join(DIST, "assets", asset));
+}
 
 // The hosted page gets the explainer; the local one does not, because whoever
 // ran `twoclaws serve` already knows what they are looking at.
@@ -60,6 +69,15 @@ writeFileSync(
   ].join("\n"),
 );
 
-const files = ["index.html", "app.js", "styles.css", "lib/local-api.js", ...VENDOR.map((v) => `lib/vendor/${v}`), "_headers"];
+const files = [
+  "index.html",
+  "app.js",
+  "styles.css",
+  "theme-init.js",
+  "lib/local-api.js",
+  ...ASSETS.map((a) => `assets/${a}`),
+  ...VENDOR.map((v) => `lib/vendor/${v}`),
+  "_headers",
+];
 console.log(`built dist/ (${files.length} files)`);
 for (const f of files) console.log(`  ${f}`);

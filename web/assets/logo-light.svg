@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 40" role="img" aria-label="twoclaws">
+  <title>twoclaws</title>
+  <g transform="translate(4 4)">
+    <path d="M13.5 5.5C8.4 7.6 5.5 11.4 5.5 16S8.4 24.4 13.5 26.5" stroke="#257de0" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M18.5 5.5C23.6 7.6 26.5 11.4 26.5 16S23.6 24.4 18.5 26.5" stroke="#f47230" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="16" cy="16" r="2.75" fill="#191919"/>
+  </g>
+  <text x="44" y="27" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        font-size="21" font-weight="650" letter-spacing="-0.6" fill="#191919">twoclaws</text>
+</svg>

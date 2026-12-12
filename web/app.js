@@ -246,13 +246,13 @@ function lane(agent) {
     ? agent.policy.permissions.map((p) => node("span", { class: "perm", text: p }))
     : [node("span", { class: "perm none", text: agent.revoked ? "no policy" : "not granted" })];
 
-  return node(
-    "div",
-    { class: `lane${agent.revoked ? " revoked" : ""}`, dataset: { agent: agent.key } },
-    [
+  const body = [
       node("div", { class: "lane-head" }, [
         node("div", {}, [
-          node("div", { class: "lane-name", text: agent.label }),
+          node("div", { class: "lane-id" }, [
+            node("span", { class: "lane-dot" }),
+            node("span", { class: "lane-name", text: agent.label }),
+          ]),
           node("div", { class: "lane-role", text: agent.role }),
         ]),
         statusPill,
@@ -285,7 +285,12 @@ function lane(agent) {
             disabled: busy.size > 0 || !agent.id,
             onclick: () => act("revoke", () => api.revoke(agent.key, el.revokeHow.value)),
           }),
-    ],
+  ];
+
+  return node(
+    "div",
+    { class: `lane${agent.revoked ? " revoked" : ""}`, dataset: { agent: agent.key } },
+    node("div", { class: "lane-body" }, body),
   );
 }
 
@@ -349,10 +354,13 @@ function renderMatrix() {
   const body = node("tbody");
   for (const agent of state.agents) {
     const row = node("tr", {}, [
-      node("td", { class: "who" }, [
-        text(agent.label + (agent.revoked ? " †" : "")),
+      node("td", { class: "who", dataset: { agent: agent.key } }, [
+        node("span", { class: "who-name" }, [
+          node("span", { class: "lane-dot" }),
+          text(agent.label + (agent.revoked ? " †" : "")),
+        ]),
         node("span", {
-          class: "sub",
+          class: "who-sub",
           text: agent.policy ? agent.policy.permissions.join(" + ") : "no policy",
         }),
       ]),
@@ -360,16 +368,21 @@ function renderMatrix() {
         const cell = state.matrix?.[agent.key]?.[op];
         if (!cell) {
           return node("td", { class: "cell empty" }, [
-            node("div", { class: "glyph", text: "—" }),
-            node("div", { class: "code", text: "not run" }),
+            node("div", { class: "verdict-row" }, node("span", { class: "word", text: "not run" })),
+            node("div", { class: "code", text: "—" }),
           ]);
         }
+        // Status never rides on colour alone: every cell carries a glyph and a word.
+        const allowed = cell.outcome === "allowed";
         return node(
           "td",
           { class: `cell ${cell.outcome}`, title: cell.reason ?? cell.message ?? "" },
           [
-            node("div", { class: "glyph", text: cell.outcome === "allowed" ? "✓" : "✗" }),
-            node("div", { class: "code", text: `${cell.status} ${cell.ms}ms` }),
+            node("div", { class: "verdict-row" }, [
+              node("span", { class: "glyph", text: allowed ? "✓" : "✗" }),
+              node("span", { class: "word", text: allowed ? "allowed" : "denied" }),
+            ]),
+            node("div", { class: "code", text: `${cell.status} · ${cell.ms}ms` }),
           ],
         );
       }),
@@ -525,6 +538,19 @@ el.runAll.addEventListener("click", async () => {
 el.reset.addEventListener("click", () => {
   if (state?.mode !== "demo" && !confirm("Delete the two twoclaws agents and the shared secret from your vault?")) return;
   act("reset", () => api.reset());
+});
+
+const themeBtn = document.getElementById("theme");
+themeBtn.addEventListener("click", () => {
+  const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const current = document.documentElement.dataset.theme ?? (prefersDark ? "dark" : "light");
+  const next = current === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try {
+    localStorage.setItem("twoclaws-theme", next);
+  } catch {
+    /* private mode: the choice just does not persist */
+  }
 });
 
 for (const tab of document.querySelectorAll(".tab")) {

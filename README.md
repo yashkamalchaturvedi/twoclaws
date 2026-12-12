@@ -1,4 +1,7 @@
-# twoclaws
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/assets/logo-dark.svg">
+  <img src="web/assets/logo-light.svg" alt="twoclaws" width="208" height="40">
+</picture>
 
 **Two agents, two policies, one secret.** A demonstration that separate
 [1Claw](https://1claw.co) agent identities get separate, scoped permissions on
@@ -8,7 +11,12 @@ the other.
 There is a CLI and a dashboard. Both drive the same six steps against the same
 backend, and both can run with no vault at all (`--demo`).
 
-![the twoclaws dashboard](docs/dashboard.png)
+**Live demo → [twoclaws.netlify.app](https://twoclaws.netlify.app)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img src="docs/dashboard-light.png" alt="The twoclaws dashboard after all six steps: the Reader revoked and refused on every operation, the Writer untouched.">
+</picture>
 
 ## What it demonstrates
 
@@ -125,6 +133,10 @@ the actual 1Claw SDK call behind every button — `access.grantAgent`,
 `secrets.set`, `access.revoke` — with the status that came back. In `--demo`
 those lines are marked `[simulated]` and the badge reads **demo data**.
 
+It ships light and dark. Dark is a *selected* palette — its own steps against
+the dark surface — rather than an inverted flip of the light one, and the
+toggle beats the OS setting in both directions.
+
 The **Audit trail** tab is the vault's own record of the same events, which is
 the independent version: the activity log is this process describing itself,
 the audit trail is 1Claw saying what it saw.
@@ -220,6 +232,24 @@ page provably cannot call anything.
 GitHub → twoclaws**. No environment variables — the demo has no secrets to give
 it.
 
+## Design notes
+
+The Reader and the Writer are an **identity** pair: categorical slots 1 and 2
+of a validated hue order. Both modes clear CVD and normal-vision separation
+against their own surface (worst all-pairs ΔE 26.6 light / 27.5 dark, against
+a ≥ 8 target). The Writer's orange sits at 2.88:1 on the light surface, under
+3:1 — so it is never the only thing telling the lanes apart: every lane, row
+and legend carries its name and an identity dot.
+
+`allowed` and `denied` are **status**, a reserved pair that is never reused for
+identity. Every cell that uses them carries a glyph *and* a word *and* the HTTP
+code, so the matrix is readable in greyscale, at a glance, or by someone who
+cannot separate red from green.
+
+The logo is two claws holding one secret — the product in one mark. Sources in
+[`web/assets/`](web/assets): `mark.svg` (monochrome, inherits `currentColor`),
+`icon.svg` (app icon), and light/dark lockups.
+
 ## Layout
 
 ```
@@ -233,7 +263,8 @@ src/
   store.mjs           .twoclaws/ — 0600 credential files, state
   activity.mjs        the call log
   render.mjs          terminal output
-web/                  the dashboard: index.html, app.js, styles.css
+web/                  the dashboard: index.html, app.js, styles.css,
+                      theme-init.js, assets/ (logo, icon, lockups)
 test/                 45 tests, node:test — including mock-1claw.mjs,
                       a stand-in API that live.mjs is driven against
 build-static.mjs      web/ + demo backend → dist/
