@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-mode="server">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>twoclaws — two agents, two policies</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f14'/%3E%3Cpath d='M9 10v12M9 10h4a3 3 0 0 1 0 6H9' stroke='%235eead4' stroke-width='2.4' fill='none'/%3E%3Cpath d='M20 10v12M20 22h4' stroke='%23fca5a5' stroke-width='2.4' fill='none'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 5v14M5 5h5a3.5 3.5 0 0 1 0 7H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 5v14M16 19h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>
+        </span>
+        <div>
+          <h1>twoclaws</h1>
+          <p class="tagline">Two agents, two policies, one secret — on <a href="https://1claw.co" target="_blank" rel="noopener">1Claw</a></p>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="where" id="where"></div>
+        <span class="badge" id="mode-badge">…</span>
+      </div>
+    </header>
+
+    <p class="explainer" id="explainer" hidden>
+      Two AI agents, each with its own 1Claw identity and its own API key, are
+      pointed at the <em>same</em> vault secret. One is granted <code>read</code>.
+      The other is granted <code>read</code> and <code>write</code>. Nothing else
+      about them differs. Run the six steps and watch the vault answer each agent
+      differently — then revoke one and see the other keep working.
+    </p>
+
+    <main class="stage">
+      <!-- left rail: the six steps -->
+      <section class="rail" aria-label="Steps">
+        <div class="rail-head">
+          <h2>The demonstration</h2>
+          <div class="rail-actions">
+            <button class="btn primary" id="run-all">Run all six</button>
+            <button class="btn ghost" id="reset" title="Tear the demonstration down">Reset</button>
+          </div>
+        </div>
+        <ol class="steps" id="steps"></ol>
+        <div class="rail-foot">
+          <label class="field">
+            <span>Revoke</span>
+            <select id="revoke-agent"></select>
+          </label>
+          <label class="field">
+            <span>How</span>
+            <select id="revoke-how">
+              <option value="both">policy + identity</option>
+              <option value="policy">policy only</option>
+              <option value="identity">identity only</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- centre: the two agents and the shared secret -->
+      <section class="board" aria-label="Agents and the shared secret">
+        <div class="lanes" id="lanes"></div>
+
+        <div class="matrix-wrap">
+          <div class="section-head">
+            <h2>Access matrix</h2>
+            <p>Each cell is a real call made with that agent's own credential. The status code is the vault's answer.</p>
+          </div>
+          <table class="matrix" id="matrix"></table>
+          <ul class="reasons" id="reasons"></ul>
+        </div>
+      </section>
+    </main>
+
+    <section class="logs">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-panel="activity" role="tab" aria-selected="true">Activity</button>
+        <button class="tab" data-panel="audit" role="tab" aria-selected="false">Audit trail</button>
+        <span class="tabs-note" id="tabs-note"></span>
+      </div>
+      <div class="panel" id="panel-activity" role="tabpanel">
+        <table class="log" id="activity"></table>
+      </div>
+      <div class="panel" id="panel-audit" role="tabpanel" hidden>
+        <table class="log" id="audit"></table>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span id="foot-note"></span>
+      <a href="https://github.com/" id="repo-link" target="_blank" rel="noopener">source</a>
+    </footer>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

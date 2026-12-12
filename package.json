@@ -1,0 +1,19 @@
+{
+  "name": "twoclaws",
+  "version": "1.0.0",
+  "description": "Two agents, two policies: separate 1Claw identities, scoped permissions and independent revocation, against one shared secret",
+  "type": "module",
+  "bin": { "twoclaws": "bin/twoclaws.mjs" },
+  "main": "src/index.mjs",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "serve": "node bin/twoclaws.mjs serve --demo --open",
+    "build": "node build-static.mjs"
+  },
+  "keywords": ["1claw", "vault", "secrets", "ai-agents", "access-control", "rbac", "least-privilege"],
+  "license": "MIT",
+  "dependencies": {
+    "@1claw/sdk": "^0.63.7"
+  }
+}

@@ -1,0 +1,7 @@
+# Builds and publishes the DEMO dashboard only — see build-static.mjs for why.
+[build]
+  command = "node build-static.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
