@@ -19,10 +19,19 @@ const api = await (MODE === "static"
 async function createServerApi() {
   const token = new URL(location.href).searchParams.get("t");
   if (!token) {
-    document.body.innerHTML =
-      '<p style="padding:40px;font:15px system-ui;color:#f87171">' +
-      "This page needs the token the server printed. Open the URL from " +
-      "<code>twoclaws serve</code>, the one ending in <code>?t=…</code>.</p>";
+    // Built as nodes with a class, not an innerHTML string with a style
+    // attribute: this page ships under `style-src 'self'`, which blocks inline
+    // styles, so a styled string here would render as unstyled text.
+    const p = document.createElement("p");
+    p.className = "page-error";
+    p.append("This page needs the token the server printed. Open the URL from ");
+    const code = document.createElement("code");
+    code.textContent = "twoclaws serve";
+    p.append(code, " \u2014 the one ending in ");
+    const q = document.createElement("code");
+    q.textContent = "?t=\u2026";
+    p.append(q, ".");
+    document.body.replaceChildren(p);
     throw new Error("missing token");
   }
   const hit = async (path, body) => {

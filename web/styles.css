@@ -621,3 +621,19 @@ table.log .empty { color: var(--ink-3); padding: 24px 12px; text-align: center; 
    colour is always paired with a name and a shape rather than standing alone. */
 td.who[data-agent="reader"] { --lane-color: var(--reader); }
 td.who[data-agent="writer"] { --lane-color: var(--writer); }
+
+/* Shown when the local dashboard is opened without the server's token. */
+.page-error {
+  margin: 0;
+  padding: 44px 28px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--deny-ink);
+}
+.page-error code {
+  background: var(--plane);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--ink);
+}
