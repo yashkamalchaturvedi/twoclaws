@@ -68,8 +68,26 @@ export function writeOperator(apiKey) {
 
 /* ---------- agent credentials ---------- */
 
+/**
+ * Agent credentials, from `.twoclaws/agents.json` or the environment.
+ *
+ * The environment path exists for identities that were created outside this
+ * tool: 1Claw shows an agent's key exactly once, so an agent made in the
+ * dashboard can never be read back. Supplying it as
+ * `TWOCLAWS_READER_KEY` / `TWOCLAWS_READER_ID` (and the WRITER pair) lets the
+ * demo drive an identity it did not create, without the key being written to
+ * disk or printed. The environment wins over the stored file.
+ */
 export function readAgentCreds() {
-  return readJson(AGENTS(), {});
+  const creds = readJson(AGENTS(), {});
+  for (const key of ["reader", "writer"]) {
+    const id = process.env[`TWOCLAWS_${key.toUpperCase()}_ID`];
+    const apiKey = process.env[`TWOCLAWS_${key.toUpperCase()}_KEY`];
+    if (id && apiKey) {
+      creds[key] = { agent_id: id, api_key: apiKey, source: "env" };
+    }
+  }
+  return creds;
 }
 
 export function writeAgentCred(key, { agent_id, api_key }) {

@@ -41,7 +41,8 @@ export const agentByKey = (key) => AGENTS.find((a) => a.key === key);
 /**
  * The three operations each agent is probed with. `delete` is in the matrix on
  * purpose: neither policy grants it, which is how you see that 1Claw permissions
- * are enumerated rather than ranked — "write" does not imply "delete".
+ * are enumerated rather than ranked, with one exception that this project
+ * originally got wrong: see CONFERS below.
  */
 export const OPS = [
   { id: "read", label: "read", call: "secrets.get", needs: "read" },
@@ -52,12 +53,39 @@ export const OPS = [
 export const OP_IDS = OPS.map((o) => o.id);
 export const opById = (id) => OPS.find((o) => o.id === id);
 
+/**
+ * What holding a permission actually confers.
+ *
+ * This project shipped asserting that permissions are enumerated and never
+ * ranked, so that `write` could not delete. Running it against a real vault
+ * disproved that in one call: an agent granted `read, write` deleted the
+ * shared secret and got 204, not 403. `write` is the mutate permission, and
+ * deletion is a mutation.
+ *
+ * The original claim survived 45 passing tests because the mock those tests
+ * run against encoded the same wrong assumption — the fixture agreed with the
+ * belief that produced it. Only the live API settled it.
+ */
+export const CONFERS = {
+  read: ["read"],
+  write: ["write", "delete"],
+  delete: ["delete"],
+};
+
+/** Does this permission list cover `needs`, implications included? */
+export function grants(permissions, needs) {
+  return (permissions ?? []).some((p) => (CONFERS[p] ?? [p]).includes(needs));
+}
+
+/** The status 1Claw returns when an operation is allowed. */
+export const OK_STATUS = { read: 200, write: 201, delete: 204 };
+
 /** What the demonstration should produce, used by the UI and by the tests. */
 export function expectedOutcome(agentKey, opId, { revoked = [] } = {}) {
   if (revoked.includes(agentKey)) return "denied";
   const agent = agentByKey(agentKey);
   if (!agent) return "denied";
-  return agent.permissions.includes(opById(opId).needs) ? "allowed" : "denied";
+  return grants(agent.permissions, opById(opId).needs) ? "allowed" : "denied";
 }
 
 /** The six steps of the demonstration, in order. */

@@ -7,7 +7,7 @@
 // Keeping one evaluator for both means the demo cannot drift from the story the
 // live run tells.
 
-import { pathMatches } from "./model.mjs";
+import { OK_STATUS, grants, pathMatches } from "./model.mjs";
 
 /**
  * Evaluate `op` on `path` for an agent against a set of 1Claw-shaped policies.
@@ -47,7 +47,8 @@ export function evaluate({ agent, policies, path, op, now = new Date() }) {
     };
   }
 
-  const covering = candidates.filter((p) => (p.permissions ?? []).includes(op));
+  // `grants` rather than `includes`: write confers delete. See CONFERS.
+  const covering = candidates.filter((p) => grants(p.permissions, op));
 
   const denies = covering.filter((p) => (p.effect ?? "allow") === "deny");
   const allows = covering.filter((p) => (p.effect ?? "allow") === "allow");
@@ -66,7 +67,7 @@ export function evaluate({ agent, policies, path, op, now = new Date() }) {
     const p = highest(allows);
     return {
       allow: true,
-      status: op === "read" ? 200 : op === "delete" ? 204 : 200,
+      status: OK_STATUS[op] ?? 200,
       reason: `policy grants ${(p.permissions ?? []).join(", ")} on ${p.secret_path_pattern}`,
       policyId: p.id,
     };

@@ -28,20 +28,24 @@ the permission list:
 | | identity | policy | read | write | delete |
 |---|---|---|---|---|---|
 | **Reader** | `twoclaws-reader` | `read` on `twoclaws/**` | ✓ 200 | ✗ 403 | ✗ 403 |
-| **Writer** | `twoclaws-writer` | `read, write` on `twoclaws/**` | ✓ 200 | ✓ 200 | ✗ 403 |
+| **Writer** | `twoclaws-writer` | `read, write` on `twoclaws/**` | ✓ 200 | ✓ 201 | ✓ 204 |
 
 Then the Reader is revoked, and the matrix is run again:
 
 | | | read | write | delete |
 |---|---|---|---|---|
 | **Reader** † | revoked | ✗ 401 | ✗ 401 | ✗ 401 |
-| **Writer** | untouched | ✓ 200 | ✓ 200 | ✗ 403 |
+| **Writer** | untouched | ✓ 200 | ✓ 201 | ✓ 204 |
 
 Three things in there are worth more than the headline:
 
-- **`delete` is refused for both.** 1Claw permissions are enumerated, not
-  ranked — granting `write` does not quietly grant `delete`. The matrix has a
-  delete column so you can see that rather than take it on faith.
+- **`delete` is refused for the Reader, and allowed for the Writer.** This
+  project originally claimed the opposite — that permissions are enumerated
+  and never ranked, so `write` could not delete. A real vault disproved it:
+  the Writer deleted the shared secret and got `204`. `write` is the mutate
+  permission, and deletion is a mutation. The enumeration claim does still
+  hold for `read`, which confers neither write nor delete. The delete column
+  exists so you can see which it is rather than take either on faith.
 - **403 and 401 mean different things.** A revoked *policy* leaves a valid
   credential with nothing to use it on (403). A deactivated *identity* is
   refused before policy is even consulted (401). Step 6 does both by default;
@@ -49,6 +53,17 @@ Three things in there are worth more than the headline:
   difference.
 - **The Writer's row does not move.** That is the whole claim: revocation is
   per-identity, not per-vault.
+
+### What the live run corrected
+
+Everything above is what a real vault returned, not what this project predicted.
+Before it was ever run against `api.1claw.co`, it asserted `write` could not
+delete — in the model, the evaluator, the README and three tests. All 45 tests
+passed, because the mock they run against encoded the same assumption as the
+code under test. A fixture agreeing with the belief that produced it proves
+nothing. One live call settled it.
+
+Success codes were wrong too: writes return `201` and deletes `204`, not `200`.
 
 ### The probes are real
 

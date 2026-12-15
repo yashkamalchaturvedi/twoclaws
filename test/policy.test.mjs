@@ -40,10 +40,20 @@ test("the write agent may read and write", () => {
   assert.equal(decide(writer, "write").allow, true);
 });
 
-test("write does not imply delete — permissions are enumerated, not ranked", () => {
-  assert.equal(decide(writer, "delete").allow, false);
-  assert.equal(decide(writer, "delete").status, 403);
-  assert.match(decide(writer, "delete").reason, /not delete/);
+test("write DOES imply delete — deletion is a mutation", () => {
+  // The opposite of what this project originally asserted. A real vault
+  // returned 204 when an agent holding `read, write` deleted the secret.
+  assert.equal(decide(writer, "delete").allow, true);
+  assert.equal(decide(writer, "delete").status, 204);
+});
+
+test("read confers neither write nor delete", () => {
+  // The enumeration claim still holds here: read is not a ladder rung.
+  assert.equal(decide(reader, "write").allow, false);
+  assert.equal(decide(reader, "write").status, 403);
+  assert.equal(decide(reader, "delete").allow, false);
+  assert.equal(decide(reader, "delete").status, 403);
+  assert.match(decide(reader, "delete").reason, /not delete/);
 });
 
 test("an agent with no policy is denied rather than defaulted to allow", () => {

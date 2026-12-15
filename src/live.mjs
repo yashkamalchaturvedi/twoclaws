@@ -51,9 +51,27 @@ export function createLiveBackend({ vault: vaultOverride } = {}) {
     });
   }
 
+  /**
+   * Render whatever the API put in `error.message` as text.
+   *
+   * It is usually a string, but 1Claw also returns structured detail there
+   * (field errors, for example). Interpolating that straight into a template
+   * yields "[object Object]", which tells you nothing at the one moment you
+   * most need to know what went wrong.
+   */
+  function errorText(error) {
+    const parts = [];
+    for (const field of [error?.message, error?.detail]) {
+      if (field == null) continue;
+      parts.push(typeof field === "string" ? field : JSON.stringify(field));
+    }
+    if (!parts.length && error?.type) parts.push(String(error.type));
+    return parts.join(" — ") || "no message";
+  }
+
   function unwrap(envelope, what) {
     if (envelope.error) {
-      const err = new Error(`${what}: ${envelope.error.message}`);
+      const err = new Error(`${what}: ${errorText(envelope.error)}`);
       err.status = envelope.meta?.status;
       err.type = envelope.error.type;
       throw err;
@@ -137,7 +155,13 @@ export function createLiveBackend({ vault: vaultOverride } = {}) {
     const made = [];
 
     for (const spec of AGENTS) {
-      const known = state.agents?.[spec.key];
+      // An identity supplied by environment is one this tool did not create;
+      // treat it exactly like one it did, so step 2 adopts it rather than
+      // making a duplicate under the same name.
+      const supplied = readAgentCreds()[spec.key];
+      const known =
+        state.agents?.[spec.key] ??
+        (supplied?.agent_id ? { id: supplied.agent_id, name: spec.name, adopted: true } : null);
       if (known?.id) {
         const check = await log.call(
           { method: "agents.get", as: "operator", note: `${spec.label} already exists` },

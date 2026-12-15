@@ -68,7 +68,9 @@ test("the whole demonstration runs against a live API", async () => {
   assert.equal(cell(state, "reader", "write").outcome, "denied");
   assert.equal(cell(state, "reader", "write").status, 403);
   assert.equal(cell(state, "writer", "write").outcome, "allowed");
-  assert.equal(cell(state, "writer", "delete").status, 403);
+  // 204, not 403: write confers delete. Verified against api.1claw.co.
+  assert.equal(cell(state, "writer", "delete").outcome, "allowed");
+  assert.equal(cell(state, "writer", "delete").status, 204);
 
   // The 403 came back over HTTP from the mock, not from a local check.
   assert.ok(

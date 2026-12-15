@@ -62,13 +62,13 @@ test("step 5 produces different answers for the two agents on one secret", async
   }
 });
 
-test("neither agent can delete — write is not a superset of delete", async () => {
+test("the reader cannot delete, but the writer can — write confers delete", async () => {
   const b = await setUp();
   await b.probeAll();
   const state = await b.snapshot();
-  for (const agent of ["reader", "writer"]) {
-    assert.equal(cell(state, agent, "delete").outcome, "denied", `${agent} delete`);
-  }
+  assert.equal(cell(state, "reader", "delete").outcome, "denied", "reader delete");
+  assert.equal(cell(state, "writer", "delete").outcome, "allowed", "writer delete");
+  assert.equal(cell(state, "writer", "delete").status, 204);
 });
 
 test("only the writer's calls move the secret's version", async () => {
