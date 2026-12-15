@@ -63,8 +63,11 @@ writeFileSync(
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: no-referrer",
     "  X-Frame-Options: DENY",
-    // connect-src 'none' is the proof: the hosted page cannot call anything.
-    "  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'",
+    // connect-src 'self': the page may call its own /api/* function and
+    // nothing else. Not 'none' any more, because the hosted dashboard can now
+    // drive a real vault — but still same-origin only, so the page cannot be
+    // made to talk to another host.
+    "  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'",
     "",
   ].join("\n"),
 );

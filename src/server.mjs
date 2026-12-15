@@ -12,7 +12,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import { ROOT } from "./store.mjs";
-import { STEPS, stepById } from "./model.mjs";
+import { handleApi } from "./api-routes.mjs";
 
 const WEB = resolve(ROOT, "web");
 
@@ -92,77 +92,14 @@ async function readBody(req) {
 }
 
 async function api(url, req, send, backend) {
-  const route = url.pathname.replace(/^\/api\//, "");
-  const body = req.method === "POST" ? await readBody(req) : {};
-
-  const wrap = async (fn) => {
-    try {
-      const result = await fn();
-      return send(200, {
-        ok: true,
-        result,
-        state: await backend.snapshot(),
-        activity: backend.log.list(60),
-      });
-    } catch (err) {
-      return send(200, {
-        ok: false,
-        error: err?.message ?? String(err),
-        code: err?.code ?? null,
-        state: await backend.snapshot().catch(() => null),
-        activity: backend.log.list(60),
-      });
-    }
-  };
-
-  switch (`${req.method} ${route}`) {
-    case "GET state":
-      return wrap(() => ({ steps: STEPS }));
-
-    case "GET activity":
-      return send(200, { ok: true, activity: backend.log.list(Number(url.searchParams.get("n")) || 60) });
-
-    case "GET audit":
-      return wrap(() => backend.auditTrail(Number(url.searchParams.get("n")) || 40));
-
-    case "POST step": {
-      const step = stepById(body.step);
-      if (!step) return send(400, { ok: false, error: `unknown step "${body.step}"` });
-      return wrap(() => {
-        switch (step.id) {
-          case "configure":
-            return backend.configure();
-          case "create-agents":
-            return backend.createAgents();
-          case "grant-read":
-            return backend.grant("reader");
-          case "grant-write":
-            return backend.grant("writer");
-          case "probe":
-            return backend.probeAll();
-          case "revoke":
-            return backend.revoke(body.agent ?? "reader", body.how ?? "both");
-          default:
-            throw new Error(`step "${step.id}" has no action`);
-        }
-      });
-    }
-
-    case "POST probe":
-      return wrap(() => backend.probe(body.agent, body.op));
-
-    case "POST revoke":
-      return wrap(() => backend.revoke(body.agent ?? "reader", body.how ?? "both"));
-
-    case "POST restore":
-      return wrap(() => backend.restore(body.agent ?? "reader"));
-
-    case "POST reset":
-      return wrap(() => backend.reset({ keepSecret: Boolean(body.keepSecret) }));
-
-    default:
-      return send(404, { ok: false, error: `no route for ${req.method} /api/${route}` });
-  }
+  const { status, body } = await handleApi({
+    backend,
+    method: req.method,
+    route: url.pathname.replace(/^\/api\//, ""),
+    body: req.method === "POST" ? await readBody(req) : {},
+    n: url.searchParams.get("n"),
+  });
+  return send(status, body);
 }
 
 function serveStatic(pathname, res, token) {

@@ -5,8 +5,14 @@
 // Two transports, one UI:
 //   data-mode="server"  → the local twoclaws server (real vault or --demo)
 //   data-mode="static"  → lib/local-api.js, the demo backend running in the tab
+//
+// The built page ships as "static" so the public URL is a safe fixture demo.
+// A `?t=` token in the URL means a real backend is listening — the hosted
+// function, or the local server — so the page talks to it instead. No token,
+// no credential, no way to reach a vault: that is the point.
 
-const MODE = document.documentElement.dataset.mode ?? "server";
+const HAS_TOKEN = Boolean(new URL(location.href).searchParams.get("t"));
+const MODE = HAS_TOKEN ? "server" : (document.documentElement.dataset.mode ?? "server");
 
 /* ------------------------------------------------------------------ *
  * transport

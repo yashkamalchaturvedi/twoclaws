@@ -168,7 +168,22 @@ export function createLiveBackend({ vault: vaultOverride } = {}) {
           () => client.agents.get(known.id),
         );
         if (!check.error) {
-          made.push({ ...known, reused: true });
+          // Record it in state, not just in the reply. Without this an
+          // adopted identity is forgotten the moment the call returns, and
+          // every later step reports "run step 2 first" while the agent sits
+          // there in the vault perfectly healthy.
+          const live = check.data?.agent ?? check.data ?? {};
+          const record = {
+            id: known.id,
+            name: live.name ?? known.name ?? spec.name,
+            key_masked: supplied?.api_key ? mask(supplied.api_key) : (known.key_masked ?? null),
+            is_active: live.is_active !== false,
+            created_at: live.created_at ?? known.created_at ?? new Date().toISOString(),
+            adopted: Boolean(known.adopted),
+          };
+          state.agents = { ...state.agents, [spec.key]: record };
+          writeState(state);
+          made.push({ ...record, reused: true });
           continue;
         }
       }

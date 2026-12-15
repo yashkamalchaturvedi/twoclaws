@@ -1,7 +1,15 @@
-# Builds and publishes the DEMO dashboard only — see build-static.mjs for why.
+# The published dashboard. Without a token it serves the fixture demo; with
+# TWOCLAWS_TOKEN in the URL it drives a real 1Claw vault through the function
+# in netlify/functions, which holds the operator key server-side.
 [build]
   command = "node build-static.mjs"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "20"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # The function imports the project's own modules from outside its directory.
+  included_files = ["src/**", "package.json"]
