@@ -7,6 +7,13 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Netlify's secret scanner hunts the build output for the value of every
+  # environment variable. TWOCLAWS_VAULT is the vault's NAME — "twoclaws" —
+  # which is also this project's name, so it appears in index.html, the CSS
+  # and half the source. That is not a leak, and the scan fails the deploy
+  # without this. ONECLAW_API_KEY and TWOCLAWS_TOKEN are NOT omitted: they are
+  # real secrets and must keep being scanned for.
+  SECRETS_SCAN_OMIT_KEYS = "TWOCLAWS_VAULT"
 
 [functions]
   directory = "netlify/functions"
