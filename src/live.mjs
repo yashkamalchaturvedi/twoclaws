@@ -172,6 +172,16 @@ export function createLiveBackend({ vault: vaultOverride } = {}) {
           // adopted identity is forgotten the moment the call returns, and
           // every later step reports "run step 2 first" while the agent sits
           // there in the vault perfectly healthy.
+          // Persist a supplied credential, not just read it. Adoption is
+          // pointless if the key evaporates when the process ends: the
+          // identity would be recorded while the means to act as it is lost,
+          // and every probe would report "run step 2 first".
+          if (supplied?.api_key && supplied?.agent_id) {
+            writeAgentCred(spec.key, {
+              agent_id: supplied.agent_id,
+              api_key: supplied.api_key,
+            });
+          }
           const live = check.data?.agent ?? check.data ?? {};
           const record = {
             id: known.id,
