@@ -11,7 +11,9 @@ the other.
 There is a CLI and a dashboard. Both drive the same six steps against the same
 backend, and both can run with no vault at all (`--demo`).
 
-**Live demo → [twoclaws.netlify.app](https://twoclaws.netlify.app)**
+**Live demo → [twoclaws.netlify.app](https://twoclaws.netlify.app)** — fixtures,
+no credentials. The same page drives a real vault when given a token; see
+[Hosting](#hosting).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
@@ -220,15 +222,71 @@ doctor` checks the file modes.
 If you would rather not store anything, set `ONECLAW_API_KEY` in the
 environment; it takes precedence over the file.
 
+To drive agents this tool did not create — 1Claw shows an agent's key exactly
+once, so one made in the dashboard can never be read back — supply
+`TWOCLAWS_READER_ID` / `TWOCLAWS_READER_KEY` (and the `WRITER` pair). Step 2
+then adopts those identities instead of creating duplicates under the same
+name, and records the credential so later steps can actually act as them.
+
+Hosted, there is no durable disk, so the same three files live as secrets in
+the vault under `twoclaws-internal/` — outside the `twoclaws/**` the demo
+grants on, for the reason given in [Hosting](#where-the-state-lives).
+
 ## Hosting
 
-Only the demo can be hosted, and that is deliberate. `twoclaws serve` without
-`--demo` holds an operator credential that can create agents and write policies
-on a real vault, and it binds to loopback for that reason — the locality is the
-security property, not a limitation. Putting it behind a public URL would be
-the exact thing this project argues against.
+The published site runs in two modes, and which one you get depends on whether
+you hold a token.
 
-Demo mode has no such problem, so it builds to static files:
+**Without a token** — [twoclaws.netlify.app](https://twoclaws.netlify.app) —
+the page is a fixture demo. No vault, no network, no credentials. That is what
+a public URL should be.
+
+**With a token**, the same page drives a real 1Claw vault through a Netlify
+Function that holds the operator credential server-side. The browser gets
+statuses and masked identifiers; the key never leaves the function. This is the
+same arrangement `twoclaws serve` uses locally, which is what makes real data
+safe to serve at all: a static page has nowhere to hide an operator key, and
+shipping one would hand every visitor the vault.
+
+The token gate is not decoration. That endpoint can create agents, write
+policies and delete secrets. A public one would be precisely the thing this
+project argues against.
+
+### Deploying it
+
+`netlify.toml` builds on push: **Add new site → Import an existing project →
+GitHub → twoclaws**. For demo-only hosting that is the whole setup.
+
+For the live mode, set three environment variables:
+
+| variable | value |
+|---|---|
+| `ONECLAW_API_KEY` | an operator key (`1ck_…`) |
+| `TWOCLAWS_TOKEN` | any long random string you invent |
+| `TWOCLAWS_VAULT` | the vault name, e.g. `twoclaws` |
+
+Then the live URL is `https://<site>/?t=<TWOCLAWS_TOKEN>`.
+
+One wrinkle worth knowing, because the failure is baffling otherwise: Netlify's
+secret scanner searches the build output for the value of **every** configured
+environment variable. `TWOCLAWS_VAULT` is a vault *name*, which here is also
+this project's name, so it appears throughout the HTML and CSS and the deploy
+fails with "Exposed secrets detected" — flagging the site for being called what
+it is called. `netlify.toml` omits that one key from scanning.
+`ONECLAW_API_KEY` and `TWOCLAWS_TOKEN` are deliberately left in scope.
+
+### Where the state lives
+
+Serverless has no durable disk, so run state and the agents' own API keys are
+kept as secrets in 1Claw itself — the thing is a secret manager.
+
+They sit under `twoclaws-internal/`, deliberately **outside** the `twoclaws/**`
+pattern the demo's policies grant on. Inside it, the Writer would hold write
+access to both agents' credentials, including the Reader's, and could assume
+the Reader's identity. That would quietly destroy the property this whole
+demonstration exists to show. The placement is the point.
+
+### The static build
 
 ```bash
 node build-static.mjs     # → dist/
@@ -237,15 +295,14 @@ node build-static.mjs     # → dist/
 The build copies only the browser-safe modules (`model`, `policy`, `activity`,
 `random`, `demo`) and **refuses to copy any file that imports a `node:`
 built-in**, so the hosted page cannot quietly grow a server dependency. The
-same `web/app.js` runs in both places: it picks its transport from
-`data-mode` on the page, calling either the local server or
+same `web/app.js` runs everywhere: it picks its transport from `data-mode` on
+the page and from whether a token is present, calling either an API or
 `web/lib/local-api.js`, which answers the same routes against the demo backend
-inside the tab. The published headers set `connect-src 'none'`, so the hosted
-page provably cannot call anything.
+inside the tab.
 
-`netlify.toml` builds it on push: **Add new site → Import an existing project →
-GitHub → twoclaws**. No environment variables — the demo has no secrets to give
-it.
+Published headers set `connect-src 'self'` — same-origin only, so the page can
+reach its own function and nothing else. It was `'none'` while demo-only
+hosting was all this could do.
 
 ## Design notes
 
